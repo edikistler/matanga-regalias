@@ -946,22 +946,29 @@ const limpio=s=>s.replace(/[\/\\:*?"<>|]/g,'-').trim(),usd=(v,d=2)=>'$'+Number(v
 const bajar=(datos,nombre,tipo)=>{const u=URL.createObjectURL(new Blob([datos],{type:tipo})),a=el('a',{href:u,download:nombre});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)};
 function dividir(total,R){let resta=Math.round(total*100);return R.map((x,i)=>{const c=i===R.length-1?resta:Math.round(total*x.pct);resta-=c;return{nombre:x.nombre,pct:x.pct,monto:c/100}})}
 const periodoDe=c=>{const f=x=>new Date(x+'T12:00').toLocaleDateString('es-MX',{month:'short'}).replace('.','').slice(0,3)+' '+x.slice(2,4),a=f(c.desde),b=f(c.hasta),M=s=>s[0].toUpperCase()+s.slice(1);return a===b?M(a):M(a)+' - '+M(b)};
-function pdfDe(c,n,l,R){
+// portadas chicas para el PDF; sin portada, o si no carga, va el mosaico de la marca
+const TAPAS={},cargaImg=(src,cors)=>new Promise((ok,no)=>{const i=new Image();if(cors){i.crossOrigin='anonymous';i.referrerPolicy='no-referrer'}const t=setTimeout(()=>no(Error('tiempo')),8000);i.onload=()=>{clearTimeout(t);ok(i)};i.onerror=()=>{clearTimeout(t);no(Error('imagen'))};i.src=src});
+async function tapaPdf(it){
+ const pinta=i=>{const k=el('canvas',{width:120,height:120});k.getContext('2d').drawImage(i,0,0,120,120);return k.toDataURL('image/jpeg',.88)},mosaico=async()=>pinta(await cargaImg(tela(it.titulo||'?').replace('%3Csvg ','%3Csvg%20width%3D%22120%22%20height%3D%22120%22%20')));
+ if(!it.portada)return mosaico();try{return pinta(await cargaImg(it.portada.replace('/500x500-','/120x120-'),true))}catch{return mosaico()}}
+async function tapasDe(l){const S={};await Promise.all(l.map(async x=>{const it=porCodigo[x.codigo]||{titulo:x.titulo},k=it.portada||it.titulo;S[x.codigo]={k,d:await(TAPAS[k]??=tapaPdf(it))}}));return S}
+async function pdfDe(c,n,l,R){
+ const TP=await tapasDe(l);
  const d=new jspdf.jsPDF({unit:'mm',format:'letter',orientation:'landscape'}),W=279.4,H=215.9,M=16,D=W-M,tot=l.reduce((a,x)=>a+Number(x.monto_mxn),0);
  [['normal',JOST[400]],['bold',JOST[700]]].forEach(([s,b])=>{d.addFileToVFS('J'+s+'.ttf',b);d.addFont('J'+s+'.ttf','Jost',s)});
  d.setProperties({title:n+' '+periodoDe(c),author:'Matanga Records'});
  const T=(t,x,y,z,o={})=>{d.setFont('Jost',o.b?'bold':'normal');d.setFontSize(z);d.setTextColor(o.g??17);d.text(String(t),x,y,{align:o.a||'left'})};
  d.addImage(LOGO,'PNG',W/2-14.5,9,29,29*0.8262);let y=9+29*0.8262+11;
  T('REPORTE '+(c.fuente==='bandcamp'?'BANDCAMP':'STREAMING')+' PERÍODO '+periodoDe(c).toUpperCase(),M,y,15,{b:1});T(n,M,y+=9,21,{b:1});T('Total: '+usd(tot)+' MXN',M,y+=8,15,{b:1});y+=9;
- const X=[M+2,M+70,M+142,M+172,M+207,D-2],cab=()=>{['Canción','ISRC','Neto USD','Porcentaje','Tu parte USD','Total MXN'].forEach((t,i)=>T(t,X[i],y,9,{a:i<2?'left':'right',g:68}));d.setDrawColor(17);d.setLineWidth(.42);d.line(M,y+2.2,D,y+2.2);y+=7};
+ const X=[M+13,M+78,M+142,M+172,M+207,D-2],cab=()=>{['Canción','ISRC','Neto USD','Porcentaje','Tu parte USD','Total MXN'].forEach((t,i)=>T(t,X[i],y,9,{a:i<2?'left':'right',g:68}));d.setDrawColor(17);d.setLineWidth(.42);d.line(M,y+2.2,D,y+2.2);y+=8.7};
  const cabe=h=>{if(y+h>H-18){d.addPage();y=20;cab()}},corta=(t,w)=>{d.setFont('Jost','normal');d.setFontSize(10.5);if(d.getTextWidth(t)<=w)return t;while(t&&d.getTextWidth(t+'…')>w)t=t.slice(0,-1);return t+'…'};
- cab();[...l].sort((a,b)=>b.monto_mxn-a.monto_mxn).forEach(x=>{cabe(7);const p=Number(x.porcentaje);[corta(x.titulo,66),x.codigo,usd(x.parte_usd/p,4),+(p*100).toFixed(2)+'%',usd(x.parte_usd,4),usd(x.monto_mxn)].forEach((t,i)=>T(t,X[i],y,10.5,{a:i<2?'left':'right'}));d.setDrawColor(221);d.setLineWidth(.14);d.line(M,y+2.2,D,y+2.2);y+=6.6});
- cabe(9);d.setDrawColor(17);d.setLineWidth(.42);d.line(M,y-4.4,D,y-4.4);y+=.6;
+ cab();const una=(H-15-y+5.4-(R.length?27:20))/l.length,Z=una>=7.5?Math.min(10,una):10;[...l].sort((a,b)=>b.monto_mxn-a.monto_mxn).forEach(x=>{if(Z===10||una<7.5)cabe(10);const p=Number(x.porcentaje);d.addImage(TP[x.codigo].d,'JPEG',M+1.5,y-1.3-(Z-1.8)/2,Z-1.8,Z-1.8,'t'+TP[x.codigo].k);[corta(x.titulo,62),x.codigo,usd(x.parte_usd/p,4),+(p*100).toFixed(2)+'%',usd(x.parte_usd,4),usd(x.monto_mxn)].forEach((t,i)=>T(t,X[i],y,10.5,{a:i<2?'left':'right'}));d.setDrawColor(221);d.setLineWidth(.14);d.line(M,y-1.3+Z/2,D,y-1.3+Z/2);y+=Z});
+ if(una<7.5)cabe(9);const L0=y-1.3-Z/2;d.setDrawColor(17);d.setLineWidth(.42);d.line(M,L0,D,L0);y=L0+5.6;
  [['Total',0],[usd(l.reduce((a,x)=>a+x.parte_usd/x.porcentaje,0)),2],[usd(l.reduce((a,x)=>a+Number(x.parte_usd),0)),4],[usd(tot),5]].forEach(([t,i])=>T(t,X[i],y,10.5,{b:1,a:i?'right':'left'}));y+=9;
- if(R.length){const t=dividir(tot,R).map(x=>x.nombre+' '+usd(x.monto)+' MXN').join('  ·  ');d.setFont('Jost','bold');d.setFontSize(13);const q=d.splitTextToSize(t,D-M);if(y+q.length*6>H-18){d.addPage();y=22}q.forEach(z=>{T(z,M,y,13,{b:1});y+=6});y+=1}
+ if(R.length){const t=dividir(tot,R).map(x=>x.nombre+' '+usd(x.monto)+' MXN').join('  ·  ');d.setFont('Jost','bold');d.setFontSize(13);const q=d.splitTextToSize(t,D-M);if(una<7.5&&y+q.length*6>H-18){d.addPage();y=22}q.forEach(z=>{T(z,M,y,13,{b:1});y+=6});y+=1}
  d.setFont('Jost','normal');d.setFontSize(9);
  const tc=Number(c.mxn_recibido)/Number(c.usd_retirado),nota=d.splitTextToSize((c.usd_retirado>0?'Tipo de cambio: 1 USD = '+tc.toFixed(4)+' MXN. Es lo recibido en pesos entre lo retirado en dólares, con la comisión de transferencia incluida. ':'')+'Neto USD es lo que pagó '+FUENTE[c.fuente]+' por la canción en el periodo. Los importes se calculan sin redondear, por lo que la suma puede variar por centavos.',D-M);
- if(y+nota.length*4.2>H-16){d.addPage();y=22}nota.forEach(z=>{T(z,M,y,9,{g:85});y+=4.2});
+ if(y+nota.length*4.2>H-11){d.addPage();y=22}nota.forEach(z=>{T(z,M,y,9,{g:85});y+=4.2});
  const P=d.getNumberOfPages();for(let i=1;i<=P;i++){d.setPage(i);T('Matanga Records',M,H-9,8.5,{g:102});T('Página '+i+' de '+P,D,H-9,8.5,{g:102,a:'right'})}
  return d.output('arraybuffer')}
 async function excelDe(c,n,l){
@@ -974,7 +981,7 @@ async function excelDe(c,n,l){
  S['!cols']=K.map(([k])=>({wch:['titulo','artistas','album'].includes(k)?28:14})).concat([{wch:11},{wch:20}]);XLSX.utils.book_append_sheet(wb,S,'Líneas');return XLSX.write(wb,{type:'array',bookType:'xlsx'})}
 const TIPO={pdf:'application/pdf',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'},nombreR=(c,n,x)=>limpio(n+' '+(c.fuente==='bandcamp'?'Bandcamp':x==='pdf'?'Streaming':FUENTE[c.fuente])+' '+periodoDe(c)+'.'+x);
 async function divisiones(){return Object.fromEntries((await todo('integrantes','*','persona_id')).map(x=>[personas.find(p=>p.id===x.persona_id)?.nombre,x.reparto]))}
-async function reporte(c,n,l,x){msg('Preparando…');try{bajar(x==='pdf'?pdfDe(c,n,l,(await divisiones())[n]||[]):await excelDe(c,n,l),nombreR(c,n,x),TIPO[x]);msg('Reporte de '+n+' listo')}catch(e){msg(e.message)}}
+async function reporte(c,n,l,x){msg('Preparando…');try{bajar(x==='pdf'?await pdfDe(c,n,l,(await divisiones())[n]||[]):await excelDe(c,n,l),nombreR(c,n,x),TIPO[x]);msg('Reporte de '+n+' listo')}catch(e){msg(e.message)}}
 // zip sin compresión: los PDF y los Excel ya vienen comprimidos
 const TCRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xEDB88320^(n>>>1):n>>>1;return n>>>0});
 function zip(A){
@@ -984,7 +991,7 @@ function zip(A){
   P.push(h(30,[[4,0x04034b50],...v]),nb,b);C.push(h(46,[[4,0x02014b50],[2,20],...v,[2,0],[2,0],[2,0],[4,0],[4,o]]),nb);o+=30+nb.length+b.length}
  const z=C.reduce((a,x)=>a+x.length,0);return new Blob([...P,...C,h(22,[[4,0x06054b50],[2,0],[2,0],[2,A.length],[2,A.length],[4,z],[4,o],[2,0]])])}
 async function todosLosReportes(c,G,b){
- const t=b.textContent;b.disabled=true;try{const R=await divisiones(),A=[];let i=0;for(const[n,l]of G){b.textContent='Preparando '+ ++i+' de '+G.length;A.push(['PDF/'+nombreR(c,n,'pdf').normalize('NFC'),pdfDe(c,n,l,R[n]||[])],['Excel/'+nombreR(c,n,'xlsx').normalize('NFC'),await excelDe(c,n,l)])}
+ const t=b.textContent;b.disabled=true;try{const R=await divisiones(),A=[];let i=0;for(const[n,l]of G){b.textContent='Preparando '+ ++i+' de '+G.length;A.push(['PDF/'+nombreR(c,n,'pdf').normalize('NFC'),await pdfDe(c,n,l,R[n]||[])],['Excel/'+nombreR(c,n,'xlsx').normalize('NFC'),await excelDe(c,n,l)])}
   bajar(zip(A),limpio('Reportes '+c.nombre)+'.zip','application/zip');msg(G.length+' artistas listos')}catch(e){msg(e.message)}finally{b.disabled=false;b.textContent=t}}
 
 // Comprobantes: archivo privado en Supabase, ligado a un movimiento de pago
