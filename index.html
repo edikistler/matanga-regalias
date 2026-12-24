@@ -750,6 +750,8 @@ async function cargarCanciones(){
  items=cat.map(c=>{const it={...c,obras:O.filter(o=>c.isrcs.includes(o.codigo)||(!c.isrcs.length&&o.tipo==='upc'&&c.upcs.includes(o.codigo)&&!c.album.length))};it.obras.forEach(o=>{usados.add(o.codigo);porCodigo[o.codigo]??=it});return it});
  O.filter(o=>!usados.has(o.codigo)).forEach(o=>{const alb=o.tipo==='upc'?cat.find(c=>c.upcs.includes(o.codigo)):null;
   const it={titulo:o.titulo,artistas:[...new Set(o.r.map(x=>x.nombre))].filter(n=>n!=='Matanga Records'),autores:[],album:[],isrcs:[],upcs:[],portada:alb?.portada,release:alb?.release,esAlbum:o.tipo==='upc',obras:[o]};items.push(it);porCodigo[o.codigo]=it});
+ // si dos fichas se llaman igual, la que tiene una sola versión toma el nombre con su distintivo
+ const N={};items.forEach(i=>N[llano(i.titulo)]=(N[llano(i.titulo)]||0)+1);items.forEach(i=>{if(i.id&&N[llano(i.titulo)]>1&&i.obras.length===1&&llano(i.obras[0].titulo).startsWith(llano(i.titulo)))i.titulo=i.obras[0].titulo});
 }
 function semillaDe(t){let h=7;for(const c of t)h=(h*31+c.codePointAt(0))>>>0;return h}
 function tela(t){// iconos del manual de marca para canciones sin portada
@@ -796,7 +798,7 @@ function ficha(i){
  const con=(v,e)=>v?v+(e?' (contrato: '+e.toLowerCase()+')':''):'Sin dato en Notion';
  fila('Autores',i.autores.join(', ')||'Sin dato en Notion');fila('Release date',fechaL(i.release)||'Sin fecha');
  if(i.album?.length)fila('Álbum',i.album.join(', '));
- const v=document.createElement('div');i.obras.forEach(o=>{const p=document.createElement('div');p.className='rep';const t=document.createElement('span');t.textContent=o.r.length?reparto(o.r):'Sin acuerdo';const c=document.createElement('small');c.textContent=o.codigo;t.append(c);p.append(t,boton(o.r.length?'Cambiar':'Crear acuerdo',()=>{D.close();editarAcuerdo(o.codigo)}));v.append(p)});
+ const v=document.createElement('div');i.obras.forEach(o=>{const p=document.createElement('div');p.className='rep';const t=document.createElement('span');t.textContent=o.r.length?reparto(o.r):'Sin acuerdo';const c=document.createElement('small');c.textContent=(i.obras.length>1?o.titulo+', ':'')+o.codigo;t.append(c);p.append(t,boton(o.r.length?'Cambiar':'Crear acuerdo',()=>{D.close();editarAcuerdo(o.codigo)}));v.append(p)});
  const falt=(i.isrcs||[]).filter(c=>!i.obras.some(o=>o.codigo===c));if(!i.obras.length){const p=document.createElement('p');p.textContent=falt.length?'Todavía no tiene ventas ni acuerdo en el sistema.':'Le falta el ISRC en Notion para poder tener ventas y acuerdo.';v.append(p);if(falt.length)v.append(boton('Crear acuerdo',()=>{D.close();nuevaCancion(i)}))}
  if(i.id){const e=document.createElement('small');e.textContent=(i.obras.length?'':'En Notion: '+(i.master||'sin dato')+'. ')+'Contrato: '+(i.estado_master||'sin dato').toLowerCase();v.append(e)}
  fila('Master',v);if(i.id)fila('Publishing',con((i.publishing||'').replace(/^A (\d+) \/ M (\d+)$/,'Autores $1 / Matanga $2'),i.estado_publishing));
