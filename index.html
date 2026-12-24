@@ -338,11 +338,13 @@ function ficha(i){
  const D=$('fic'),img=portada(i);img.className='tapa';$('fimg').replaceChildren(img);$('ftit').textContent=i.titulo;$('fart').textContent=i.artistas.join(', ');
  const dl=$('fdl');dl.replaceChildren();const fila=(k,v)=>{const a=document.createElement('dt'),b=document.createElement('dd');a.textContent=k;v instanceof Node?b.append(v):b.textContent=v;dl.append(a,b)};
  const con=(v,e)=>v?v+(e?' (contrato: '+e.toLowerCase()+')':''):'Sin dato en Notion';
- fila('Autores',i.autores.join(', ')||'Sin dato en Notion');fila('Acuerdo master',con(i.master,i.estado_master));fila('Acuerdo publishing',con(i.publishing,i.estado_publishing));fila('Release date',fechaL(i.release)||'Sin fecha');
+ fila('Autores',i.autores.join(', ')||'Sin dato en Notion');fila('Release date',fechaL(i.release)||'Sin fecha');
  if(i.album?.length)fila('Álbum',i.album.join(', '));
  const v=document.createElement('div');i.obras.forEach(o=>{const p=document.createElement('div');p.className='rep';const t=document.createElement('span');t.textContent=o.r.length?reparto(o.r):'Sin acuerdo';const c=document.createElement('small');c.textContent=o.codigo;t.append(c);p.append(t,boton(o.r.length?'Cambiar':'Crear acuerdo',()=>{D.close();editarAcuerdo(o.codigo)}));v.append(p)});
  const falt=(i.isrcs||[]).filter(c=>!i.obras.some(o=>o.codigo===c));if(!i.obras.length){const p=document.createElement('p');p.textContent=falt.length?'Todavía no tiene ventas ni acuerdo en el sistema.':'Le falta el ISRC en Notion para poder tener ventas y acuerdo.';v.append(p);if(falt.length)v.append(boton('Crear acuerdo',()=>{D.close();nuevaCancion(i)}))}
- fila('Cómo se reparte',v);
+ if(i.id){const e=document.createElement('small');e.textContent=(i.obras.length?'':'En Notion: '+(i.master||'sin dato')+'. ')+'Contrato: '+(i.estado_master||'sin dato').toLowerCase();v.append(e)}
+ fila('Master',v);if(i.id)fila('Publishing',con(i.publishing,i.estado_publishing));
+ $('fdif').textContent='En Notion el master dice '+i.master+', distinto de lo que se reparte aquí.';
  $('fdif').hidden=!difiere(i);$('fnot').hidden=!i.id;if(i.id)$('fnot').href='https://app.notion.com/p/'+i.id.replaceAll('-','');
  if(!D.open)D.showModal();D.scrollTop=0;
 }
