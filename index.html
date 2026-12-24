@@ -343,7 +343,7 @@ function ficha(i){
  const v=document.createElement('div');i.obras.forEach(o=>{const p=document.createElement('div');p.className='rep';const t=document.createElement('span');t.textContent=o.r.length?reparto(o.r):'Sin acuerdo';const c=document.createElement('small');c.textContent=o.codigo;t.append(c);p.append(t,boton(o.r.length?'Cambiar':'Crear acuerdo',()=>{D.close();editarAcuerdo(o.codigo)}));v.append(p)});
  const falt=(i.isrcs||[]).filter(c=>!i.obras.some(o=>o.codigo===c));if(!i.obras.length){const p=document.createElement('p');p.textContent=falt.length?'Todavía no tiene ventas ni acuerdo en el sistema.':'Le falta el ISRC en Notion para poder tener ventas y acuerdo.';v.append(p);if(falt.length)v.append(boton('Crear acuerdo',()=>{D.close();nuevaCancion(i)}))}
  if(i.id){const e=document.createElement('small');e.textContent=(i.obras.length?'':'En Notion: '+(i.master||'sin dato')+'. ')+'Contrato: '+(i.estado_master||'sin dato').toLowerCase();v.append(e)}
- fila('Master',v);if(i.id)fila('Publishing',con(i.publishing,i.estado_publishing));
+ fila('Master',v);if(i.id)fila('Publishing',con((i.publishing||'').replace(/^A (\d+) \/ M (\d+)$/,'Autores $1 / Matanga $2'),i.estado_publishing));
  $('fdif').textContent='En Notion el master dice '+i.master+', distinto de lo que se reparte aquí.';
  $('fdif').hidden=!difiere(i);$('fnot').hidden=!i.id;if(i.id)$('fnot').href='https://app.notion.com/p/'+i.id.replaceAll('-','');
  if(!D.open)D.showModal();D.scrollTop=0;
