@@ -604,7 +604,7 @@ async function entrar(){
  await base();prepararRapido();ver('inicio');
 }
 async function base(){
- personas=await todo('personas','*','nombre');artistas=personas.filter(p=>!p.oculto);cortes=await todo('cortes','*','desde');
+ personas=await todo('personas','*','nombre');artistas=personas.filter(p=>!p.oculto);cortes=(await todo('cortes','*','desde')).sort((a,b)=>b.desde.localeCompare(a.desde)||b.id-a.id);
  opts($('persona'),artistas.map(p=>p.nombre),'Todos');opts($('pp'),artistas.map(p=>[p.id,p.nombre]));
  opts($('corte'),cortes.map(c=>[c.id,c.nombre]),'Ninguno');
  const o=await q(sb.rpc('opciones'));opts($('plataforma'),o.plataforma,'Todas');opts($('pais'),o.pais,'Todos');opts($('tipo'),o.tipo,'Todos');opts($('moneda'),o.moneda||[],'USD y MXN');
@@ -674,7 +674,7 @@ $('pagar').onclick=async()=>{const n=Number($('pm').value),t=$('pt').value;if(!n
  await q(sb.from('movimientos').insert({persona_id:Number($('pp').value),fecha:$('pf').value,tipo:t,monto_mxn:monto,nota:$('pn').value||null}).select().single()).then(async m=>{const f=$('pcom').files[0];$('pm').value='';$('pcom').value='';let t='Registrado';if(f&&m.tipo!=='pago')t='Registrado. El comprobante solo se guarda en pagos.';else if(f)try{t=await subirComprobante(m.id,f)?'Pago y comprobante guardados':$('msg').textContent+'. El pago sí quedó registrado.'}catch(e){t='El pago quedó registrado, pero el comprobante no se subió. Súbelo desde Movimientos.'}msg(t)});balances()};
 
 async function verCortes(){
- cortes=await todo('cortes','*','desde');
+ cortes=(await todo('cortes','*','desde')).sort((a,b)=>b.desde.localeCompare(a.desde)||b.id-a.id);
  tabla($('tcor'),['Corte','Pagado por','Desde','Hasta','USD','MXN','Estado'].concat(rol==='admin'?['']:[]),cortes.map(c=>{let e=c.historico?'Histórico':c.cerrado_en?'Cerrado':'Abierto';
   if(!c.cerrado_en&&rol==='admin'){e=document.createElement('button');e.className='b';e.textContent='Cerrar';e.onclick=async ev=>{ev.stopPropagation();if(!confirm('Cerrar '+c.nombre+'? Se suman las ganancias a los balances y no se puede repetir.'))return;await q(sb.rpc('cerrar_corte',{p_corte:c.id}));msg('Corte cerrado');verCortes()}}
   return[c.nombre,FUENTE[c.fuente],c.desde,c.hasta,money(c.usd_retirado),money(c.mxn_recibido),e].concat(rol==='admin'?[boton('Renombrar',()=>renombrar(c))]:[])}),i=>detalle(cortes[i]));
