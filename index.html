@@ -882,7 +882,7 @@ $('catj').onchange=async e=>{const d=JSON.parse(await e.target.files[0].text()).
  await q(sb.from('catalogo').upsert(d.map(x=>({...x,titulo:x.titulo||'Sin título'}))));msg(d.length+' canciones cargadas. Buscando portadas…');$('catl').textContent='Buscando portadas. Puede tardar un par de minutos.';try{await portadas()}finally{$('catl').textContent=''}msg('Catálogo listo')};
 document.querySelectorAll('dialog').forEach(d=>{d.querySelector('.cerrar').onclick=()=>d.close();d.addEventListener('mousedown',e=>{if(e.target===d)d.close()})});
 
-async function importaciones(){const i=await q(sb.from('importaciones').select('*').order('desde'));tabla($('timp'),['Archivo','Pagado por','Desde','Hasta','Líneas'],i.map(x=>[x.archivo,FUENTE[x.fuente],x.desde,x.hasta,x.filas]))}
+async function importaciones(){const i=await q(sb.from('importaciones').select('*').order('desde'));tabla($('timp'),['Archivo','Pagado por','Primer abono','Último abono','Líneas'],i.map(x=>[x.archivo,FUENTE[x.fuente],x.desde,x.hasta,x.filas]))}
 $('semilla').onchange=async e=>{const s=JSON.parse(await e.target.files[0].text());
  if((await q(sb.from('personas').select('id').limit(1))).length)return msg('La carga inicial ya se hizo');
  const ps=await q(sb.from('personas').insert(s.personas).select());const id=Object.fromEntries(ps.map(p=>[p.nombre,p.id]));
