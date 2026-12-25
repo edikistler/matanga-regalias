@@ -772,12 +772,15 @@ let items=[],porCodigo={},visibles=[],lote=60;
 const suave=matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
 const PAL=[['#60A96D','#F7E2B2'],['#1D1818','#E7A200'],['#F2AB53','#982F22'],['#E15C38','#F7E2B2'],['#F7E2B2','#1D1818'],['#E7A200','#454F28'],['#982F22','#F2AB53'],['#454F28','#60A96D']],ICO={"sonido": [136.7, "M57.2 127.6L133.7 136.7L200 102.4L152.8 109.7L193.8 76.2L146.9 92.1L163.1 0L118.9 82.4L94.3 10.4L90.6 86.8L48.9 47.5L76.4 106.3L0 91.3L57.2 127.6z"], "flor": [144.4, "M200 144.4L100 144.4C100 144.4 123.4 71.8 200 72.2L200 144.4zM200 0L100 0C100 0 123.4 72.6 200 72.2L200 0zM0 144.4L100 144.4C100 144.4 76.6 71.8 0 72.2L0 144.4zM0 0L100 0C100 0 76.6 72.6 0 72.2L0 0z"], "onda": [213.5, "M60.6 12.2C57.5 0.3 47.3 6.7 47.3 18.3C47.3 70.9 49.4 70.9 49.4 123.5C49.4 125.3 46.8 125.2 46.4 123.4C38.6 93.5 27.3 64.5 19.6 34.6C17.6 27.2 17.5 19.3 15.6 11.9C12.5 0.1 3.2 6.7 3.2 18.3C3.2 77.4 0 136.5 0 195.6C0 211.7 18.4 211.7 18.4 195.6C18.4 143 17.7 143 17.7 90.4C17.7 88.5 20.1 87.9 20.6 89.7C28.4 119.6 36 149.6 43.8 179.5C45.5 185.9 47.1 192.4 48.8 198.8C49 200.1 48.2 201.6 48.6 202.6C50.5 208.9 54.8 210.1 57.8 207.7C60.6 206.5 64.4 202 64.4 195.6C64.4 143 63.8 143 63.8 90.4C63.8 88.5 66.2 87.9 66.7 89.7C74.5 119.6 82.4 149.5 90.1 179.4C91.8 185.9 93.8 192.2 95.5 198.7C95.7 200 92.8 202 93.2 203.1C95.1 209.4 101.2 210.6 104.1 208.2C107 206.9 110.5 202 110.5 195.6C110.5 143 108.9 143 108.9 90.4C108.9 88.5 111 88.3 111.5 90.1C119.2 120 127.1 149.9 134.8 179.8C136.5 186.2 140.1 192.2 141.8 198.6C142 199.9 141.5 201.3 141.9 202.3C143.7 208.6 146 208.5 148.9 206.1C151.8 204.9 156.6 202 156.6 195.6C156.6 143 154.1 143 154.1 90.4C154.1 88.5 157.6 88.1 158.1 89.9C165.8 119.8 172.2 150.1 179.9 180C181.9 187.4 186 194.3 188 201.7C191 213.5 198.9 207.2 198.9 195.6C198.9 136.5 200 77.4 200 18.3C200 2.1 187.6 2.1 187.6 18.3C187.6 70.9 186 70.9 186 123.5C186 125.3 183.3 125.7 182.8 123.9C175.1 94 168.5 63.8 160.7 33.9C158.8 26.4 156 19.3 154.1 11.9C151 0 139.4 6.7 139.4 18.3C139.4 70.9 139.6 70.9 139.6 123.5C139.6 125.3 139.2 125.2 138.7 123.4C131 93.5 119.9 64.4 112.2 34.5C110.3 27.1 108.8 19.6 106.9 12.2C103.8 0.3 95.3 6.7 95.3 18.3C95.3 70.9 94.9 70.9 94.9 123.5C94.9 125.3 92.2 125.4 91.7 123.6C83.9 93.7 76.4 63.7 68.7 33.8C66.7 26.4 62.5 19.6 60.6 12.2z"]};
 async function cargarCanciones(){
- const[cat,ob,ac]=await Promise.all([todo('catalogo','*','titulo'),todo('obras','*','codigo'),todo('acuerdos','*','codigo')]);
+ const[cat,ob,ac,rel]=await Promise.all([todo('catalogo','*','titulo'),todo('obras','*','codigo'),todo('acuerdos','*','codigo'),todo('releases','*','titulo')]),hoy=new Date().toLocaleDateString('en-CA'),sale={};
+ rel.forEach(r=>{if(r.fecha&&r.tipo!=='Vinilo')(r.canciones||[]).forEach(id=>{if(!sale[id]||r.fecha<sale[id])sale[id]=r.fecha})});
  const P=Object.fromEntries(personas.map(p=>[p.id,p])),rep={};
  ac.forEach(a=>(rep[a.codigo]??=[]).push({persona_id:a.persona_id,nombre:P[a.persona_id]?.nombre,oculto:P[a.persona_id]?.oculto,pct:+(a.porcentaje*100).toFixed(2)}));
  Object.values(rep).forEach(r=>r.sort((a,b)=>(a.nombre==='Matanga Records')-(b.nombre==='Matanga Records')||b.pct-a.pct));
  porCodigo={};const T=ob.map(o=>({...o,r:rep[o.codigo]||[]})),fuera=new Set(T.filter(o=>o.r.some(x=>x.oculto)).map(o=>llano(o.titulo))),deCat=new Set(cat.flatMap(c=>c.isrcs)),O=T.filter(o=>!o.r.some(x=>x.oculto)&&(o.r.length||deCat.has(o.codigo)||!fuera.has(llano(o.titulo)))),usados=new Set();
- items=cat.map(c=>{const it={...c,obras:O.filter(o=>c.isrcs.includes(o.codigo)||(!c.isrcs.length&&o.tipo==='upc'&&c.upcs.includes(o.codigo)&&!c.album.length))};it.obras.forEach(o=>{usados.add(o.codigo);porCodigo[o.codigo]??=it});return it});
+ items=cat.map(c=>{const it={...c,obras:O.filter(o=>c.isrcs.includes(o.codigo)||(!c.isrcs.length&&o.tipo==='upc'&&c.upcs.includes(o.codigo)&&!c.album.length))};it.obras.forEach(o=>{usados.add(o.codigo);porCodigo[o.codigo]??=it});
+  // lo que todavía no sale ni tiene ventas toma la fecha de Releases, que es la que manda para lanzamientos
+  it.releaseCat=c.release;if(!it.obras.length&&(!c.release||c.release>=hoy)&&sale[c.id]>=hoy)it.release=sale[c.id];return it});
  O.filter(o=>!usados.has(o.codigo)).forEach(o=>{const alb=o.tipo==='upc'?cat.find(c=>c.upcs.includes(o.codigo)):null;
   const it={titulo:o.titulo,artistas:[...new Set(o.r.map(x=>x.nombre))].filter(n=>n!=='Matanga Records'),autores:[],album:[],isrcs:[],upcs:[],portada:alb?.portada,release:alb?.release,esAlbum:o.tipo==='upc',obras:[o]};items.push(it);porCodigo[o.codigo]=it});
  // si dos fichas se llaman igual, la que tiene una sola versión toma el nombre con su distintivo
@@ -809,9 +812,10 @@ function pintar(){
  const t=llano($('aq').value),a=$('ca').value,e=$('ce').value;
  visibles=items.filter(i=>(!t||llano([i.titulo,...i.artistas,...i.autores,...i.album,...i.isrcs,...i.upcs,...i.obras.map(o=>o.codigo)].join(' ')).includes(t))&&(!a||i.artistas.includes(a))
   &&(!e||FILTRO[e](i)));
- visibles.sort((x,y)=>(y.release||'').localeCompare(x.release||'')||x.titulo.localeCompare(y.titulo));
+ const hoy=new Date().toLocaleDateString('en-CA'),porSalir=i=>i.release>=hoy;// primero lo próximo a salir, después lo publicado del más nuevo al más viejo
+ visibles.sort((x,y)=>porSalir(y)-porSalir(x)||(porSalir(x)?x.release.localeCompare(y.release):(y.release||'').localeCompare(x.release||''))||x.titulo.localeCompare(y.titulo));
  $('ccu').textContent=visibles.length+(visibles.length===1?' canción':' canciones');
- $('lib').replaceChildren(...visibles.slice(0,lote).map(i=>{const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');b.type='button';b.className='disco';n.textContent=i.titulo;s.textContent=i.artistas.join(', ')||'Sin artista';b.append(portada(i),n,s);
+ $('lib').replaceChildren(...visibles.slice(0,lote).map(i=>{const b=document.createElement('button'),n=document.createElement('b'),s=document.createElement('span');b.type='button';b.className='disco';n.textContent=i.titulo;s.textContent=(i.artistas.join(', ')||'Sin artista')+(porSalir(i)?', sale el '+new Date(i.release+'T12:00').toLocaleDateString('es-MX',{day:'numeric',month:'long'}):'');b.append(portada(i),n,s);
   if(baja(i)||sinAcuerdo(i)){const m=document.createElement('em');m.textContent=baja(i)?'Takedown':'Sin acuerdo';b.append(m)}b.onclick=()=>ficha(i);return b}));
  $('mas').hidden=visibles.length<=lote;
 }
@@ -938,7 +942,7 @@ async function cargarReleases(){
   const limite=!vinil&&r.fecha?masDias(r.fecha,-21):null,restan=limite&&!lista?diasEntre(limite,hoyL()):null;
   const cat=c.length===1&&r.canciones.length===1?c[0]:null;
   return{...r,vinil,lista,c,pasos,limite,restan,inicio:r.fecha&&!vinil?masDias(r.fecha,-42):null,faltan:pasos.filter(p=>!p[1]).map(p=>p[0]),
-   ventana:restan!=null&&restan<=21&&r.fecha>=hoyL(),choca:!vinil&&cat?.release&&r.fecha&&cat.release!==r.fecha?cat.release:null}});
+   ventana:restan!=null&&restan<=21&&r.fecha>=hoyL(),choca:!vinil&&cat?.releaseCat&&r.fecha&&cat.releaseCat!==r.fecha?cat.releaseCat:null}});
  releases.sort((a,b)=>(a.fecha||'9').localeCompare(b.fecha||'9')||a.titulo.localeCompare(b.titulo));
 }
 const plazo=r=>r.vinil?'Vinilo, sin ingesta':r.lista?'Entregado':r.restan==null?'Sin fecha':r.fecha<hoyL()?'Ya pasó la fecha y no está marcado como entregado':r.restan<0?'Ingesta vencida hace '+-r.restan+(r.restan===-1?' día':' días'):r.restan===0?'La ingesta vence hoy':(r.restan===1?'Falta 1 día':'Faltan '+r.restan+' días')+' para la ingesta';
